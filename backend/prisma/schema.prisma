@@ -1,0 +1,86 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      Role     @default(OPERATOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  logs      ControlLog[]
+}
+
+enum Role {
+  ADMIN
+  ENGINEER
+  OPERATOR
+}
+
+model Device {
+  id          Int      @id @default(autoincrement())
+  name        String
+  type        DeviceType
+  address     String   // MQTT topic or Modbus address
+  unit        String?
+  minVal      Float?
+  maxVal      Float?
+  status      Boolean  @default(true) // Online/Offline
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  alarms      Alarm[]
+}
+
+enum DeviceType {
+  SENSOR_PRESSURE  // 负压
+  SENSOR_FLOW      // 流量
+  SENSOR_TEMP      // 温度
+  SENSOR_LEVEL     // 料位
+  ACTUATOR_FAN     // 风机
+  ACTUATOR_VALVE   // 阀门
+}
+
+model Alarm {
+  id          Int      @id @default(autoincrement())
+  deviceId    Int
+  device      Device   @relation(fields: [deviceId], references: [id])
+  type        String
+  message     String
+  severity    Severity @default(WARNING)
+  isHandled   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum Severity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model ControlLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model ControlStrategy {
+  id        Int      @id @default(autoincrement())
+  name      String
+  kp        Float    @default(0.5)
+  ki        Float    @default(0.1)
+  kd        Float    @default(0.05)
+  targetVal Float
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
